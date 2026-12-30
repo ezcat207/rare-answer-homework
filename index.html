@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Rare Answer Game (rename me!)</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Make these colors and fonts your own. */
+  body { margin: 0; padding: 24px 16px; font-family: system-ui, sans-serif; background: #f1f4f8; color: #1d2433; }
+  main { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .small { color: #5b6478; font-size: 0.9rem; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px; border: 2px solid #c9d0dd; border-radius: 8px; }
+  button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #25636b; color: #fff; cursor: pointer; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>My Rare Answer Game</h1>
+  <p class="small">The rarer your answer, the higher your score. <span id="today"></span></p>
+
+  <section id="play">
+    <p class="small" id="progress"></p>
+    <h2 id="question"></h2>
+    <form id="form">
+      <input id="answer" aria-label="Your answer" autocomplete="off" maxlength="30" placeholder="Type your answer">
+      <button type="submit">Answer</button>
+    </form>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section id="end" hidden>
+    <h2>All done!</h2>
+    <ul id="results"></ul>
+    <!-- TODO 4: show your total score, an emoji share line and a Copy button here. -->
+    <p class="small">The score and share line are not built yet. That is your job!</p>
+    <button type="button" id="again">Play again</button>
+  </section>
+</main>
+
+<script>
+// ---------------------------------------------------------------
+// 1. THE QUESTIONS
+// sampleCrowd = how many players gave each answer.
+// These numbers are MADE-UP EXAMPLE DATA, not real people.
+// Change the questions to your own! Keep them kind.
+// ---------------------------------------------------------------
+const QUESTIONS = [
+  {
+    text: "Name a fruit.",
+    sampleCrowd: { apple: 40, banana: 30, mango: 15, kiwi: 10, fig: 5 }
+  },
+  {
+    text: "Name something you take on a picnic.",
+    sampleCrowd: { sandwich: 45, blanket: 30, juice: 15, kite: 7, chessboard: 3 }
+  },
+  {
+    text: "Name an animal that can swim.",
+    sampleCrowd: { fish: 35, dolphin: 30, duck: 20, otter: 10, elephant: 5 }
+  }
+];
+
+// ---------------------------------------------------------------
+// 2. THE GAME'S MEMORY
+// ---------------------------------------------------------------
+let current = 0;   // which question we are on (0 is the first)
+let answers = [];  // what the player typed
+
+// Make "  Apple " and "apple" count as the same answer.
+function tidy(text) {
+  return text.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+// ---------------------------------------------------------------
+// TODO 1: SCORING
+// Return the points for one answer.
+// Hint: points = 100 - (percent of players who gave that answer)
+//   percent = that answer's count / all counts added together * 100
+// Object.values(crowd) gives you a list of all the counts.
+// What if nobody has ever given this answer?
+// ---------------------------------------------------------------
+function scoreAnswer(answer, crowd) {
+  return null; // replace this line
+}
+
+// ---------------------------------------------------------------
+// TODO 2: ALLOWED ANSWERS
+// Right now "asdfgh" is accepted. Give every question an
+// "allowed" list, and reject answers that are not on it.
+// Hint: list.includes(answer) is true or false.
+// ---------------------------------------------------------------
+function isAllowed(answer, question) {
+  return true; // replace this line
+}
+
+// ---------------------------------------------------------------
+// TODO 3: REMEMBER NEW ANSWERS
+// Add 1 to this answer's count and save the counts with
+// localStorage. Load them again when the page opens.
+// Hint: localStorage.setItem(key, JSON.stringify(object))
+//       JSON.parse(localStorage.getItem(key))
+// Save ANSWERS AND COUNTS ONLY. Never names or anything personal.
+// ---------------------------------------------------------------
+function saveAnswer(answer, question) {
+}
+
+// ---------------------------------------------------------------
+// TODO 4: END SCREEN
+// Add up the points. Make an emoji line for sharing, for example:
+//   one emoji per question, a different one for rare answers.
+// Do not put the typed answers in it, so friends can still play.
+// Add a Copy button: navigator.clipboard.writeText(yourText)
+// ---------------------------------------------------------------
+
+// ---------------------------------------------------------------
+// 3. SHOWING THE GAME (this part already works)
+// ---------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+
+function showQuestion() {
+  $("progress").textContent = "Question " + (current + 1) + " of " + QUESTIONS.length;
+  $("question").textContent = QUESTIONS[current].text;
+  $("answer").value = "";
+  $("answer").focus();
+}
+
+function showEnd() {
+  $("play").hidden = true;
+  $("end").hidden = false;
+  $("results").textContent = "";
+  answers.forEach((answer, i) => {
+    const item = document.createElement("li");
+    const points = scoreAnswer(answer, QUESTIONS[i].sampleCrowd);
+    // textContent is safe: whatever was typed is shown as plain text.
+    item.textContent = QUESTIONS[i].text + " You said: " + answer +
+      (points === null ? "" : " (" + points + " points)");
+    $("results").appendChild(item);
+  });
+}
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault(); // stop the page from reloading
+  const answer = tidy($("answer").value);
+  const question = QUESTIONS[current];
+
+  if (answer === "") {
+    $("message").textContent = "Type an answer first.";
+    return;
+  }
+  if (!isAllowed(answer, question)) {
+    $("message").textContent = "That one is not on the list. Try another!";
+    return;
+  }
+
+  answers.push(answer);
+  saveAnswer(answer, question);
+  $("message").textContent = "Saved your answer: " + answer;
+  current = current + 1;
+
+  if (current < QUESTIONS.length) {
+    showQuestion();
+  } else {
+    showEnd();
+  }
+});
+
+$("again").addEventListener("click", () => {
+  current = 0;
+  answers = [];
+  $("message").textContent = "";
+  $("play").hidden = false;
+  $("end").hidden = true;
+  showQuestion();
+});
+
+$("today").textContent = "Today: " + new Date().toLocaleDateString("en");
+showQuestion();
+</script>
+</body>
+</html>
